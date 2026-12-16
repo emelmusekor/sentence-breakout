@@ -1,0 +1,103 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#fff;background:#241a4f;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+body.g4{--a:#ffcf5c;--b:#f08a24;--bg1:#2a3f8f;--bg2:#6a5acd;--bg3:#ff9e7a;--ink:#3a1f00;--card:rgba(255,255,255,.13)}
+body.g6{--a:#5ad1ff;--b:#2a6bd6;--bg1:#0b1033;--bg2:#1d1f5e;--bg3:#3a1d5e;--ink:#06204a;--card:rgba(140,190,255,.12)}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+#app{position:fixed;inset:0;background:linear-gradient(180deg,var(--bg1),var(--bg2) 60%,var(--bg3))}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;overflow:auto;padding:10px 16px}
+.screen.show{display:flex}
+.tbar{width:100%;max-width:1100px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px}
+.ib{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:20px}
+.pill{padding:9px 18px;border-radius:999px;background:rgba(255,255,255,.18);font-size:17px;font-weight:700}
+.pill.sm{padding:6px 12px;font-size:15px}
+.stt{font-size:22px;font-weight:800;text-align:center;flex:1}
+/* 제목 글자: '깨' 벽돌만 금이 가 튕겨 나가요 */
+.logo{margin:4px 0 10px;display:flex;align-items:center;gap:14px;font-size:clamp(34px,6.2vw,64px);font-weight:900;letter-spacing:-1px}
+.logo .lw{color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.25)}
+.lb{display:flex;gap:6px}
+.lb i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:1.25em;height:1.1em;border-radius:.18em;background:linear-gradient(180deg,var(--a),var(--b));color:var(--ink);box-shadow:inset 0 .12em 0 rgba(255,255,255,.45),0 .1em 0 rgba(0,0,0,.3)}
+.lb i.crack{animation:knock 2.6s ease-in-out infinite;position:relative}
+.lb i.crack::after{content:"";position:absolute;left:30%;top:8%;width:28%;height:80%;border-left:3px solid rgba(0,0,0,.35);transform:skewX(-18deg)}
+@keyframes knock{0%,55%{transform:none}62%{transform:translate(.08em,-.35em) rotate(14deg)}72%{transform:translate(.04em,.04em) rotate(-4deg)}80%,100%{transform:none}}
+.gradeRow{display:flex;gap:12px;margin:2px 0 10px}
+.gb{min-width:150px;padding:9px 18px;border-radius:16px;background:var(--card);border:3px solid transparent;display:flex;flex-direction:column;align-items:center}
+.gb b{font-size:21px}.gb small{font-size:13px;opacity:.85;min-height:1em}
+.gb.on{border-color:var(--a);background:rgba(255,255,255,.22)}
+#unitGrid{width:100%;max-width:1100px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.uc{position:relative;text-align:left;padding:10px 12px;border-radius:16px;background:var(--card);border:2px solid rgba(255,255,255,.12);min-height:84px;display:flex;flex-direction:column;gap:2px}
+.uc:hover{border-color:var(--a)}
+.uc .n{font-size:13px;opacity:.8}.uc .t{font-size:17px;font-weight:800;line-height:1.15;font-family:"Trebuchet MS","Segoe UI",sans-serif}.uc .k{font-size:13px;opacity:.85}
+.uc .md{position:absolute;right:10px;top:8px;font-size:22px}
+.uc .st{font-size:13px;color:var(--a);font-weight:700}
+.uc.last{border-color:var(--a)}
+.skinRow{display:flex;gap:8px;margin:10px 0 4px;flex-wrap:wrap;justify-content:center;align-items:center;font-size:14px}
+.sk{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 10px;border-radius:12px;background:var(--card);border:2px solid transparent;font-size:13px}
+.sk i{width:56px;height:12px;border-radius:7px;display:block}
+.sk.on{border-color:#fff}.sk.lock{opacity:.45}
+.foot{margin-top:auto;width:100%;max-width:1100px;display:flex;gap:16px;justify-content:flex-end;align-items:center;font-size:14px;padding:8px 0}
+.foot a{color:rgba(255,255,255,.8)}
+.foot #clHost{margin-right:auto}
+/* 판 고르기 */
+#rGrid{width:100%;max-width:1000px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+.rc{padding:16px;border-radius:20px;background:var(--card);border:3px solid rgba(255,255,255,.12);display:flex;flex-direction:column;align-items:center;gap:6px;min-height:130px;justify-content:center}
+.rc .rn{font-size:14px;opacity:.75}.rc .nm{font-size:22px;font-weight:800}.rc .ss{font-size:26px;letter-spacing:2px}
+.rc.lock{opacity:.4;cursor:default}.rc.boss{background:linear-gradient(160deg,rgba(255,90,90,.28),rgba(255,255,255,.08))}
+.rc.next{border-color:var(--a);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.03)}}
+.mast{font-size:16px;font-weight:700;white-space:nowrap}
+/* 게임 */
+#game{padding:0;overflow:hidden}
+#top{width:100%;display:flex;align-items:center;gap:10px;padding:6px 10px;min-height:56px;background:rgba(0,0,0,.28)}
+#hearts{display:flex;gap:2px;font-size:24px;min-width:90px}
+#hearts .h{color:#ff5d7a;text-shadow:0 2px 0 rgba(0,0,0,.3)}#hearts .h.off{color:rgba(255,255,255,.22)}
+#hearts .h.pop{animation:hpop .5s}
+@keyframes hpop{40%{transform:scale(1.6)}}
+#prompt{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;min-width:0;font-size:24px;font-weight:800}
+#pText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pText.en{font-family:"Trebuchet MS","Segoe UI",sans-serif;font-size:26px}
+#pEmo{font-size:32px}
+.sayb{width:46px;height:46px;border-radius:50%;background:var(--a);color:var(--ink);display:none;align-items:center;justify-content:center;flex:none}
+.sayb.on{display:flex}.sayb.lg{width:54px;height:54px;animation:pulse 1.2s infinite}
+.nosnd{display:none;font-size:13px;padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.15);flex:none}
+.nosnd.on{display:block}
+#meta{display:flex;align-items:center;gap:10px;font-size:18px}
+#dots{display:flex;gap:4px}#dots i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.25)}#dots i.d{background:var(--a)}#dots i.c{background:#fff;box-shadow:0 0 0 2px var(--a)}
+#score{min-width:56px;text-align:right;font-family:"Trebuchet MS",sans-serif}
+#bar{width:100%;min-height:58px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:6px 12px;background:rgba(0,0,0,.18);font-family:"Trebuchet MS","Segoe UI",sans-serif}
+#bar .tk{font-size:27px;font-weight:800;padding:3px 6px;border-radius:9px}
+#bar .tk.pre{color:rgba(255,255,255,.9)}
+#bar .tk.got{color:var(--ink);background:linear-gradient(180deg,var(--a),var(--b));animation:land .35s}
+#bar .tk.hole{min-width:78px;height:40px;border:3px dashed rgba(255,255,255,.45)}
+#bar .tk.hole.cur{border-color:#fff;border-style:solid;animation:pulse 1s infinite}
+#bar .tk.ltr{min-width:40px;text-align:center}
+#bar.done{animation:barwin .8s}
+@keyframes land{0%{transform:scale(1.5)}100%{transform:none}}
+@keyframes barwin{30%{background:rgba(255,230,120,.45)}}
+#bar .ko{width:100%;text-align:center;font-family:"Malgun Gothic",sans-serif;font-size:16px;opacity:.85;margin-top:-2px}
+#stage{position:relative;flex:1;width:100%;min-height:0;touch-action:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);font-size:clamp(26px,4vw,40px);font-weight:900;padding:12px 28px;border-radius:20px;background:rgba(10,10,40,.72);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;white-space:nowrap;text-align:center}
+#banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#banner small{display:block;font-size:.5em;font-weight:700;opacity:.85}
+#flyLayer{position:fixed;inset:0;pointer-events:none;z-index:20}
+.fly{position:fixed;font-family:"Trebuchet MS","Segoe UI",sans-serif;font-weight:800;font-size:26px;color:var(--ink);background:linear-gradient(180deg,var(--a),var(--b));padding:3px 9px;border-radius:9px;transition:transform .42s cubic-bezier(.3,1.4,.6,1),opacity .42s;box-shadow:0 0 20px rgba(255,240,150,.8)}
+.ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,6,30,.6);z-index:30}
+.ov.on{display:flex}
+.card{background:linear-gradient(180deg,#fff,#f1ecff);color:#24164f;border-radius:26px;padding:22px 26px;min-width:320px;max-width:92vw;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 14px 40px rgba(0,0,0,.4)}
+.card h2{margin:0;font-size:30px}
+.card .stars{font-size:52px;letter-spacing:6px;line-height:1}
+.card .stars .s{color:#ffc300;display:inline-block;animation:spop .45s both}.card .stars .s.off{color:#d6d0ea}
+@keyframes spop{0%{transform:scale(0) rotate(-60deg)}80%{transform:scale(1.25)}100%{transform:none}}
+.card .ln{font-size:18px}.card .ln b{color:#6a3df0}
+.card .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+.big{padding:12px 30px;border-radius:16px;background:linear-gradient(180deg,#7b5cff,#5a3be0);color:#fff;font-size:21px;font-weight:800}
+.card .pill{background:#e7e1fb;color:#24164f}
+.card .praise{font-size:17px;color:#1f8a5b;font-weight:700}
+.card .medal{font-size:20px}
+.card .ko{font-size:15px;color:#5c4f8a}
+@media (max-width:900px){#unitGrid{grid-template-columns:repeat(3,1fr)}#rGrid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:620px){#unitGrid{grid-template-columns:repeat(2,1fr)}#rGrid{grid-template-columns:1fr 1fr}.gb{min-width:120px}
+ #top{flex-wrap:wrap;gap:6px}#prompt{order:5;flex-basis:100%;font-size:20px}#pText.en{font-size:21px}#hearts{font-size:20px;min-width:0}
+ #bar .tk{font-size:21px}#bar .tk.hole{min-width:56px;height:34px}.logo{font-size:38px}}
+@media (max-height:700px){#bar{min-height:50px;padding:3px 10px}#bar .tk{font-size:24px}#top{min-height:50px;padding:3px 10px}}
