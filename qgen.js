@@ -86,6 +86,30 @@ function pickDistract(g, U, ban, k, r, want, wantCap) {
   return shuffle(out, r);
 }
 
+/* 눈에 띄는 모양(I·I'm·아포스트로피)의 정답이 있으면 비슷한 모양 오답도 하나 넣어요 */
+var IFORM = /^I('|$)/;
+function gradeFaces(g, U) { var a = unitFaces(g, U); units(g).forEach(function (V) { if (V !== U) unitFaces(g, V).forEach(function (f) { if (a.indexOf(f) < 0) a.push(f); }); }); return a; }
+function lookAlike(g, U, tk, dis, ban, r) {
+  var need = tk.filter(function (t) { return t.need; }).map(function (t) { return t.face; });
+  var banL = {}; Object.keys(ban).forEach(function (b) { banL[lc(b)] = 1; });
+  var all = null, used = {};
+  function fix(test) {
+    if (!need.some(test) || dis.some(test)) return;
+    all = all || gradeFaces(g, U);
+    var c = all.filter(function (f) { return test(f) && !banL[lc(f)] && !dis.some(function (d) { return lc(d) === lc(f); }); });
+    if (!c.length) return;
+    var pick = function (i) { dis[i] = c[Math.floor(r() * c.length)]; used[i] = 1; };
+    for (var i = 0; i < dis.length; i++) if (!used[i] && !isCap(dis[i]) && dis[i].indexOf("'") < 0) { pick(i); return; }
+    // 대문자 오답이 둘 이상이면 하나는 남기고 바꿔요
+    if (dis.filter(isCap).length >= 2) for (var j = 0; j < dis.length; j++) if (!used[j] && isCap(dis[j]) && !IFORM.test(dis[j])) { pick(j); return; }
+  }
+  var apo = function (f) { return f.indexOf("'") >= 0; };
+  if (need.some(function (f) { return IFORM.test(f) && apo(f); })) fix(function (f) { return IFORM.test(f) && apo(f); });
+  fix(function (f) { return IFORM.test(f); });
+  fix(apo);
+  return dis;
+}
+
 /* 문장 하나를 벽돌 문제로: tokens = [{show, face, need}] */
 function sentTokens(g, en, r, maxNeed, blankN) {
   var t = toks(en), n = t.length;
@@ -120,16 +144,18 @@ function sentItem(g, U, s, kind, r) {
   var tk = sentTokens(g, s.en, r, MAXNEED[g], kind === 'blank' ? (toks(s.en).length >= 6 ? 3 : 2) : 0);
   var ban = {}; tk.forEach(function (t) { ban[t.face] = 1; });
   var want = Math.round(tk.filter(function (t) { return t.need; }).reduce(function (a, t) { return a + t.face.length; }, 0) / Math.max(1, tk.filter(function (t) { return t.need; }).length));
-  return { kind: kind, key: 's:' + s.en, ko: s.ko, emoji: '', say: s.en, tokens: tk,
-    dis: pickDistract(g, U, ban, NDIS[g] + (kind === 'blank' ? 1 : 0), r, want, tk.some(function (t) { return t.need && isCap(t.face) && t.face !== 'I'; })) };
+  var dis = pickDistract(g, U, ban, NDIS[g] + (kind === 'blank' ? 1 : 0), r, want, tk.some(function (t) { return t.need && isCap(t.face) && !IFORM.test(t.face); }));
+  return { kind: kind, key: 's:' + s.en, ko: s.ko, emoji: '', say: s.en, tokens: tk, dis: lookAlike(g, U, tk, dis, ban, r) };
 }
 function qaItem(g, U, q, r) {
   var tk = sentTokens(g, q.a, r, MAXNEED[g], 0);
   var ban = {}; tk.forEach(function (t) { ban[t.face] = 1; });
   // 같은 질문에 맞는 다른 대답의 낱말은 오답으로 쓰지 않아요
-  U.qa.forEach(function (o) { if (o.q === q.q && o.a !== q.a) toks(o.a).forEach(function (w) { ban[face(g, w)] = 1; }); });
+  // 질문 머리(처음 세 낱말)가 같은 질문의 대답도 길 묻기처럼 그림 없이는 정할 수 없으니 함께 빼요
+  var stem = function (x) { return toks(x).slice(0, 3).join(' ').toLowerCase(); };
+  U.qa.forEach(function (o) { if ((o.q === q.q || stem(o.q) === stem(q.q)) && o.a !== q.a) toks(o.a).forEach(function (w) { ban[face(g, w)] = 1; }); });
   return { kind: 'qa', key: 'q:' + q.q + '|' + q.a, ko: q.ko[1], qko: q.ko[0], emoji: '', q: q.q, say: q.q, ans: q.a,
-    tokens: tk, dis: pickDistract(g, U, ban, NDIS[g], r, 0, tk.some(function (t) { return t.need && isCap(t.face) && t.face !== 'I'; })) };
+    tokens: tk, dis: lookAlike(g, U, tk, pickDistract(g, U, ban, NDIS[g], r, 0, tk.some(function (t) { return t.need && isCap(t.face) && !IFORM.test(t.face); })), ban, r) };
 }
 
 function okWord(w) { return !/\s/.test(w.en) || w.en.length <= 12; }

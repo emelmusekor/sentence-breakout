@@ -25,6 +25,7 @@ function E(opts) {
   S.shake = 0; S.flash = 0; S.state = 'start'; S.timers = []; S.over = false; S.win = false;
   S.pad = { x: 0, w: 0, h: 18, y: 0, wideT: 0, smallT: 0, tx: null };
   S.slowT = 0; S.hintT = 0; S.aimA = 0; S.serveT = 0;
+  S.tut = opts.ri === 0 && !opts.auto ? 1 : 0; S.tutT = 0;
   S.auto = opts.auto; S.fast = opts.fast || 1; S.skin = SKINS[opts.skin || 0] || SKINS[0];
   S.hooks = opts.hooks || {}; S.keys = {};
   S.bot = opts.auto ? { mode: opts.auto, tgt: null, err: 0, lastBounce: -1 } : null;
@@ -91,12 +92,19 @@ P.layoutWall = function (keep) {
   var stones = [];
   var sw = (W - margin * 2 - 6 * (cols * 2 - 1)) / (cols * 2);
   if (!keep) {
-    for (var c = 0; c < cols * 2; c++) if (Math.random() < 0.8) stones.push({ kind: 'stone', alive: true, hit: 0, jig: 0, col: c });
+    for (var c = 0; c < cols * 2; c++) if (Math.random() < 0.8) stones.push({ kind: 'stone', alive: true, hit: 0, jig: 0, col: c, tint: Math.floor(Math.random() * 3), gem: false });
+    // 보석 돌 1~2개: 깨면 꼭 캡슐이 떨어져요
+    for (var gi = 0; gi < 1 + (Math.random() < 0.5 ? 1 : 0) && stones.length; gi++) stones[Math.floor(Math.random() * stones.length)].gem = true;
   } else stones = S.bricks.filter(function (b) { return b.kind === 'stone' && b.col < cols * 2; });
   stones.forEach(function (s) { s.x = margin + s.col * (sw + 6); s.ry = 0; s.w = sw; s.h = 22; });
   // 낱말 벽돌: 엇갈려 놓아 사이로 공이 지나가요
   var words = S.bricks.filter(function (b) { return b.kind === 'word'; }), slot = 0, row = 0, placed = 0;
   var wordsAlive = words; var rows = [];
+  if (S.ri === 0 && words.length <= cols - 1) { // 첫 판: 한 줄로 고르게 놓아 모든 벽돌을 아래에서 바로 맞힐 수 있게
+    var step = words.length > 1 ? (W - margin * 2 - bw) / (words.length - 1) : 0;
+    words.forEach(function (w, i) { w.x = words.length > 1 ? margin + i * step : (W - bw) / 2; w.ry = 40; w.w = bw; w.h = bh; w.row = 0; });
+    placed = words.length; row = 1;
+  }
   while (placed < wordsAlive.length && row < 12) {
     for (var cc = 0; cc < cols && placed < wordsAlive.length; cc++) {
       if ((cc + row) % 2 !== 0) continue;
@@ -123,6 +131,7 @@ P.launch = function () {
   var sp = this.curSpeed();
   b.stuck = false; b.fresh = true; b.vx = Math.sin(S.aimA) * sp; b.vy = -Math.cos(S.aimA) * sp;
   S.state = 'play'; this.hook('sfx', 'launch');
+  if (S.tut && S.idx <= 1) S.tutT = 14;
 };
 P.curSpeed = function () { var S = this.S; return S.speed * (S.slowT > 0 ? 0.72 : 1); };
 
@@ -146,7 +155,7 @@ P.step = function (dt) {
   var p = S.pad;
   // 효과 시간
   if (p.wideT > 0) p.wideT -= dt; if (p.smallT > 0) p.smallT -= dt; if (S.slowT > 0) { S.slowT -= dt; if (S.slowT <= 0) this.setSpeedAll(); }
-  if (S.hintT > 0) S.hintT -= dt;
+  if (S.hintT > 0) S.hintT -= dt; if (S.tutT > 0) S.tutT -= dt;
   var tw = this.padW(); p.w += (tw - p.w) * Math.min(1, dt * 10);
   // 봇
   if (S.bot) this.botStep(dt);
@@ -159,7 +168,7 @@ P.step = function (dt) {
   if (S.state === 'serve') {
     S.serveT += dt; S.aimA = Math.sin(S.serveT * 1.9) * 52 * DEG;
     var b0 = S.balls[0]; if (b0) { b0.x = p.x; b0.y = p.y - b0.r - 1; }
-    if (S.serveT > 3.6 && !(S.bot && S.bot.mode === 'idle' && false)) this.launch();
+    if (S.serveT > (S.tut && S.idx === 0 ? 7 : 3.6)) this.launch();
   }
   // 벽 내려오기
   if (S.state === 'play' || S.state === 'serve') {
@@ -246,7 +255,8 @@ P.onBrick = function (br, y0, ball) {
   if (br.kind === 'stone') {
     if (ball) ball.fresh = false;
     br.alive = false; S.score += 5; this.burst(cx, cy, '#b9a68f', 10); this.hook('sfx', 'stone');
-    if (Math.random() < 0.24) {
+    if (br.gem) { this.burst(cx, cy, '#7cf7ff', 18, 1.2); this.say(cx, cy, '반짝!', '#aef6ff'); }
+    if (br.gem || Math.random() < 0.2) {
       var types = ['wide', 'slow', 'hint', 'wide', 'hint']; if (S.hearts < S.maxHearts) types.push('heart', 'heart');
       S.caps.push({ x: cx, y: cy, k: types[Math.floor(Math.random() * types.length)] });
     }
@@ -265,6 +275,8 @@ P.onBrick = function (br, y0, ball) {
   } else if (!fresh || (!br.dis && this.laterNeed(br.face))) {
     // 패들에서 보낸 뒤 처음 맞힌 벽돌만 '고른 것'으로 쳐요. 튕겨 다니다 스친 것은 벌이 없어요.
     br.jig = 0.35; this.say(cx, cy - 8, '아직!', '#cfe8ff'); this.hook('sfx', 'notyet');
+    var li = -1; for (var k = it.pos + 1; k < it.needIdx.length; k++) if (it.tokens[it.needIdx[k]].face === br.face) { li = it.needIdx[k]; break; }
+    this.hook('notyet', br, { idx: li });
   } else {
     br.alive = false; br.red = 0.5; br.dieT = 0.4;
     S.wrong++; it.wrong++; S.combo = 0; S.score = Math.max(0, S.score - 10);
@@ -396,7 +408,7 @@ P.draw = function (c, sc, dpr) {
   for (var i = 0; i < S.bricks.length; i++) {
     var b = S.bricks[i]; if (!b.alive) continue;
     var y = this.by(b), jx = b.jig > 0 ? Math.sin(b.jig * 60) * 4 : 0;
-    if (b.kind === 'stone') { this.drawStone(c, b.x + jx, y, b.w, b.h); continue; }
+    if (b.kind === 'stone') { this.drawStone(c, b.x + jx, y, b.w, b.h, b); continue; }
     var lit = b.glow > 0 || (help && ex && b.face === ex.face);
     this.drawWord(c, b, b.x + jx, y, lit, g6);
   }
@@ -424,6 +436,7 @@ P.draw = function (c, sc, dpr) {
   });
   // 패들
   this.drawPad(c);
+  if (S.tut && ((S.state === 'serve' && S.idx === 0) || S.tutT > 0)) this.drawTut(c);
   // 공
   var sk = S.skin;
   S.balls.forEach(function (b) {
@@ -466,9 +479,13 @@ P.drawBg = function (c, W, H, g6) {
     for (var cl = 0; cl < 4; cl++) { var cx = ((cl * 310 + t * 12) % (W + 200)) - 100, cy = 120 + cl * 37 % 90; c.beginPath(); c.ellipse(cx, cy, 70, 18, 0, 0, 7); c.ellipse(cx + 40, cy - 10, 44, 16, 0, 0, 7); c.fill(); }
   }
 };
-P.drawStone = function (c, x, y, w, h) {
-  c.fillStyle = '#7d6b5d'; rr(c, x, y, w, h, 6); c.fill();
-  c.fillStyle = '#a08b78'; rr(c, x + 2, y + 2, w - 4, h * 0.45, 5); c.fill();
+var STONE = [['#7d6b5d', '#a08b78'], ['#6b6f7d', '#9298a8'], ['#7a5f6b', '#a5838f']];
+P.drawStone = function (c, x, y, w, h, b) {
+  var col = STONE[(b && b.tint) || 0];
+  if (b && b.gem) { var t = this.S.t; c.save(); c.shadowColor = '#7cf7ff'; c.shadowBlur = 12 + 6 * Math.sin(t * 5 + x); var gr = c.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, '#b8fbff'); gr.addColorStop(1, '#3aa6c9'); c.fillStyle = gr; rr(c, x, y, w, h, 6); c.fill(); c.restore();
+    c.fillStyle = 'rgba(255,255,255,' + (0.5 + 0.5 * Math.sin(t * 7 + x)) + ')'; c.beginPath(); c.moveTo(x + w * 0.7, y + 4); c.lineTo(x + w * 0.74, y + h / 2); c.lineTo(x + w * 0.7, y + h - 4); c.lineTo(x + w * 0.66, y + h / 2); c.closePath(); c.fill(); return; }
+  c.fillStyle = col[0]; rr(c, x, y, w, h, 6); c.fill();
+  c.fillStyle = col[1]; rr(c, x + 2, y + 2, w - 4, h * 0.45, 5); c.fill();
   c.strokeStyle = 'rgba(40,30,20,.35)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + w * 0.3, y + 3); c.lineTo(x + w * 0.42, y + h * 0.6); c.lineTo(x + w * 0.36, y + h - 3); c.stroke();
 };
 P.drawWord = function (c, b, x, y, lit, g6) {
@@ -497,6 +514,22 @@ P.drawPad = function (c) {
   // 눈(패들 친구)
   var ex = S.balls[0] ? Math.max(-3, Math.min(3, (S.balls[0].x - p.x) / 40)) : 0;
   [-14, 14].forEach(function (o) { c.fillStyle = '#fff'; c.beginPath(); c.arc(p.x + o, y + 10, 5.5, 0, 7); c.fill(); c.fillStyle = '#1b1b3a'; c.beginPath(); c.arc(p.x + o + ex, y + 10, 2.8, 0, 7); c.fill(); });
+};
+/* 첫 판 안내: 패들 끝에서 비스듬히 나가는 화살표와 공 그림자 */
+P.drawTut = function (c) {
+  var S = this.S, p = S.pad, t = S.t, k = (t * 0.8) % 1, pulse = 0.55 + 0.45 * Math.sin(t * 6);
+  [-1, 1].forEach(function (sd) {
+    var x0 = p.x + sd * p.w * 0.42, y0 = p.y - 6, a = sd * 50 * DEG, L = 120;
+    var x1 = x0 + Math.sin(a) * L, y1 = y0 - Math.cos(a) * L;
+    c.strokeStyle = 'rgba(255,240,150,' + pulse + ')'; c.lineWidth = 6; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+    var hx = Math.sin(a), hy = -Math.cos(a);
+    c.fillStyle = 'rgba(255,240,150,' + pulse + ')'; c.beginPath();
+    c.moveTo(x1 + hx * 16, y1 + hy * 16); c.lineTo(x1 - hy * 11, y1 + hx * 11); c.lineTo(x1 + hy * 11, y1 - hx * 11); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,' + (1 - k) + ')'; c.beginPath(); c.arc(x0 + hx * L * k, y0 + hy * L * k, 8, 0, 7); c.fill();
+  });
+  // 가운데는 곧게
+  c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 4; c.setLineDash([6, 8]); c.beginPath(); c.moveTo(p.x, p.y - 6); c.lineTo(p.x, p.y - 90); c.stroke(); c.setLineDash([]); c.lineCap = 'butt';
 };
 P.drawBoss = function (c) {
   var S = this.S, B = S.boss, x = B.x, y = 14, g6 = S.g === 6;

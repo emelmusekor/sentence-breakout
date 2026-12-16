@@ -160,6 +160,11 @@ var hooks = {
   hurt: function (why) { sfx('hurt'); renderHearts(true); banner(why, '', 1.1); },
   banner: function (t) { banner(t, '틀렸던 것을 한 번 더', 1.6); },
   sfx: function (k) { sfx(k); },
+  notyet: function (br, o) { // 그 낱말이 들어갈 칸과 지금 칸을 깜빡여 차례를 보여 줘요
+    var sl = document.querySelector('#bar .tk[data-i="' + o.idx + '"]'), cur = document.querySelector('#bar .tk.cur');
+    if (sl) { sl.classList.remove('later'); void sl.offsetWidth; sl.classList.add('later'); sl.textContent = br.face; setTimeout(function () { if (sl.classList.contains('hole')) { sl.textContent = ''; sl.classList.remove('later'); } }, 900); }
+    if (cur && cur.animate) cur.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 450 });
+  },
   end: function (win) { endRound(win); }
 };
 function renderHearts(pop) {
