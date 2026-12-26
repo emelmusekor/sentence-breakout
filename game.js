@@ -128,7 +128,7 @@ P.layoutWall = function (keep) {
   var T = (S.g === 4 ? 26 + 9 * need : 22 + 8.5 * need) * (S.boss ? (S.g === 4 ? 0.9 : 1) : 1) * (S.phase === 'redo' ? 1.15 : 1) * 0.76; // 겨눈 공이 막히지 않게 된 만큼 벽은 조금 빨리 내려와요
   var wide = Math.min(1, Math.sqrt(845 / W)); // 아주 넓은 화면은 공이 멀리 오가서 조금 가볍게
   S.wallV = S.wallDist / T * (S.H > W ? 1 : wide);
-  S.thud = S.wallDist * (S.H > W ? 0.78 : wide) * (S.g === 4 ? 0.165 + 0.66 / need : 0.135 + 0.54 / need); // 틀린 낱말 하나에 벽이 쿵 내려오는 만큼
+  S.thud = S.wallDist * (S.H > W ? (S.g === 4 ? 0.83 : 0.78) : wide) * (S.g === 4 ? 0.165 + 0.66 / need : 0.135 + 0.54 / need); // 틀린 낱말 하나에 벽이 쿵 내려오는 만큼
 };
 /* 새 문장의 벽돌을 다 읽을 시간(초). 그동안 공은 패들에서 기다리고 벽은 멈춰 있어요 */
 P.readTime = function () {
@@ -143,7 +143,7 @@ P.newBall = function () {
 P.launch = function (auto) {
   var S = this.S; if (S.state !== 'serve' || S.over) return;
   var b = S.balls[0]; if (!b || !b.stuck) return;
-  var sp = this.curSpeed();
+  var sp = this.curSpeed(); S.aimA = this.aimAt(b.x, b.y, S.aimA).a;
   b.stuck = false; b.fresh = (auto !== true || S.still > 8) && this.reach(b); b.air = 0; b.seen = null; b.thru = false; b.vx = Math.sin(S.aimA) * sp; b.vy = -Math.cos(S.aimA) * sp;
   S.state = 'play'; S.readT = 0; this.hook('sfx', 'launch');
   if (S.tut && S.idx <= 1) S.tutT = 14;
@@ -238,10 +238,24 @@ P.wallBottom = function () {
   return S.top + S.wallY - S.wallIn * 260 + mx;
 };
 P.by = function (b) { var S = this.S; return S.top + S.wallY - S.wallIn * 260 + b.ry; };
+/* 이쪽으로 보내면 처음 맞을 낱말 벽돌. 벽돌 사이 틈이면 6도 안의 가장 가까운 낱말로 곧장 가요 */
+P.aimAt = function (x, y, a) {
+  var S = this.S, self = this, hit = null, hy = -1e9, near = null, nd = 6 * DEG, r = 10, span = S.W - 2 * r;
+  S.bricks.forEach(function (o) {
+    if (!o.alive || o.kind !== 'word') return;
+    var yb = self.by(o) + o.h, h = y - yb; if (h < 30) return;
+    var u = (x + Math.tan(a) * h - r) % (2 * span); if (u < 0) u += 2 * span;
+    var px = r + (u > span ? 2 * span - u : u);
+    if (px > o.x - 6 && px < o.x + o.w + 6) { if (yb > hy) { hy = yb; hit = o; } return; }
+    var na = Math.atan2((px < o.x ? o.x + 14 : o.x + o.w - 14) - x, h), d = Math.abs(na - a);
+    if (d < nd) { nd = d; near = { o: o, a: na }; }
+  });
+  return hit ? { o: hit, a: a } : near || { o: null, a: a };
+};
 P.padHit = function (b) {
   var S = this.S, p = S.pad;
   var off = Math.max(-1, Math.min(1, (b.x - p.x) / (p.w / 2)));
-  var a = off * MAXA, sp = this.curSpeed();
+  var a = this.aimAt(b.x, p.y - b.r, off * MAXA).a, sp = this.curSpeed();
   b.vx = Math.sin(a) * sp; b.vy = -Math.cos(a) * sp; b.y = p.y - b.r; b.fresh = this.reach(b); b.air = 0; b.seen = null; b.thru = false;
   p.bump = 0.15;
   this.hook('sfx', 'pad');
@@ -464,6 +478,7 @@ P.draw = function (c, sc, dpr) {
   if (S.state === 'serve' && S.balls[0]) {
     var b0 = S.balls[0]; c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 3; c.setLineDash([4, 9]);
     c.beginPath(); c.moveTo(b0.x, b0.y); c.lineTo(b0.x + Math.sin(S.aimA) * 170, b0.y - Math.cos(S.aimA) * 170); c.stroke(); c.setLineDash([]);
+    this.drawAim(c, this.aimAt(b0.x, b0.y, S.aimA).o);
   }
   // 받을 자리 안내선: 지금 패들로 받으면 공이 어디로 갈지
   var self = this;
@@ -471,7 +486,8 @@ P.draw = function (c, sc, dpr) {
     if (b.vy <= 0 || b.y < S.H * 0.3) return;
     var lx = self.landX(b), off = (lx - S.pad.x) / (S.pad.w / 2);
     if (Math.abs(off) > 1.05) return;
-    var a = Math.max(-1, Math.min(1, off)) * MAXA, L = S.g === 4 ? 210 : 150;
+    var T = self.aimAt(lx, S.pad.y - b.r, Math.max(-1, Math.min(1, off)) * MAXA), a = T.a, L = S.g === 4 ? 210 : 150;
+    self.drawAim(c, T.o);
     for (var k = 1; k <= 9; k++) { var d = k / 9; c.fillStyle = 'rgba(255,255,255,' + (0.55 * (1 - d)) + ')'; c.beginPath(); c.arc(lx + Math.sin(a) * L * d, S.pad.y - Math.cos(a) * L * d, 3.2, 0, 7); c.fill(); }
   });
   // 패들
@@ -557,6 +573,11 @@ P.drawPad = function (c) {
   [-14, 14].forEach(function (o) { c.fillStyle = '#fff'; c.beginPath(); c.arc(p.x + o, y + 10, 5.5, 0, 7); c.fill(); c.fillStyle = '#1b1b3a'; c.beginPath(); c.arc(p.x + o + ex, y + 10, 2.8, 0, 7); c.fill(); });
 };
 /* 첫 판 안내: 패들 끝에서 비스듬히 나가는 화살표와 공 그림자 */
+/* 지금 패들 자리로 받으면 맞을 낱말에 흰 테 */
+P.drawAim = function (c, o) {
+  if (!o) return; var y = this.by(o);
+  c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 4; rr(c, o.x - 4, y - 4, o.w + 8, o.h + 8, 13); c.stroke();
+};
 P.drawTut = function (c) {
   var S = this.S, p = S.pad, t = S.t, k = (t * 0.8) % 1, pulse = 0.55 + 0.45 * Math.sin(t * 6);
   [-1, 1].forEach(function (sd) {
