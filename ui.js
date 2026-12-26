@@ -6,10 +6,10 @@ var qs = new URLSearchParams(location.search);
 var KEY = 'sentence-breakout', QG = window.QG, BE = window.BE;
 var D = load();
 function load() { var d = null; try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} d = d || {}; d.g = d.g === 6 ? 6 : 4; d.u = d.u || 0; d.st = d.st || {}; d.lr = d.lr || {}; d.fails = d.fails || {}; d.skin = d.skin || 0; if (d.snd == null) d.snd = 1; return d; }
-function save() { if (G.auto) return; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} }
+function save() { if (G.auto) return; try { localStorage.setItem(KEY, JSON.stringify(qs.has('mute') ? Object.assign({}, D, { snd: SND0 }) : D)); } catch (e) {} }
 var G = { screen: 'title', eng: null, auto: null, fast: 1, paused: false, textMode: qs.has('nosound'), noVoice: false };
 if (qs.get('auto') !== null) { G.auto = qs.get('auto') || 'good'; G.fast = +qs.get('fast') || 1; }
-if (qs.has('mute')) D.snd = 0;
+var SND0 = D.snd; if (qs.has('mute')) D.snd = 0; // 주소로 끈 소리는 저장하지 않아요
 
 /* ---------------- 소리 ---------------- */
 var AC = null;
@@ -50,16 +50,19 @@ function sfx(k, combo) {
 /* ---------------- 읽어 주기 ---------------- */
 var VOICE = null;
 function pickVoice() { try { var v = speechSynthesis.getVoices(); VOICE = v.filter(function (x) { return /en[-_]US/i.test(x.lang); })[0] || v.filter(function (x) { return /^en/i.test(x.lang); })[0] || null; } catch (e) {} }
-if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; setTimeout(function () { pickVoice(); if (!VOICE) G.noVoice = true; }, 2500); } else G.noVoice = true;
-function say(t, rate) {
-  if (G.auto || !t) return;
+if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; setTimeout(function () { pickVoice(); if (!VOICE) G.noVoice = true; }, 2500); } else G.noVoice = true;
+/* ask: 학생이 소리 단추를 누른 때. 소리를 껐으면 저절로 읽지 않아요 */
+var sayN = 0;
+function say(t, ask) {
+  if (G.auto || !t || (!D.snd && !ask)) return;
+  var my = ++sayN;
   try {
-    if (!('speechSynthesis' in window)) { noVoice(); return; }
+    if (!window.speechSynthesis) { noVoice(); return; }
     speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; if (VOICE) u.voice = VOICE; u.rate = rate || (G.eng && G.eng.S.g === 6 ? 0.88 : 0.78);
+    var u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; if (VOICE) u.voice = VOICE; u.rate = G.eng && G.eng.S.g === 6 ? 0.88 : 0.78;
     var started = false; u.onstart = function () { started = true; };
     speechSynthesis.speak(u);
-    setTimeout(function () { if (!started && !speechSynthesis.speaking) noVoice(); }, 3000);
+    setTimeout(function () { if (my === sayN && !started && !speechSynthesis.speaking && !document.hidden && !G.paused) noVoice(); }, 3000); // 다음 말에 끊긴 것은 세지 않아요
   } catch (e) { noVoice(); }
 }
 function noVoice() { if (G.noVoice && G.textMode) return; G.noVoice = true; G.textMode = true; if (G.eng) renderPrompt(); }
@@ -149,7 +152,7 @@ function banner(t, sub, sec) {
 }
 var hooks = {
   item: function (it, i) { renderPrompt(); renderBar(); renderDots(); speakPrompt(it); },
-  good: function (br, o) { sfx('good', o.combo); fly(br, o); $('#score').textContent = G.eng.S.score; if (G.eng.S.item.kind === 'word') say(br.face); },
+  good: function (br, o) { sfx('good', o.combo); fly(br, o); $('#score').textContent = G.eng.S.score; },
   bad: function (br, o) { sfx('bad'); var b = $('#bar'); b.animate && b.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-10px)' }, { transform: 'translateX(10px)' }, { transform: 'translateX(0)' }], { duration: 300 }); $('#score').textContent = G.eng.S.score; },
   done: function (it, o) {
     sfx('done'); renderBar(true); renderDots(); renderHearts(); $('#score').textContent = G.eng.S.score;
@@ -186,8 +189,8 @@ function renderPrompt() {
   else if (it.kind === 'sent' || it.kind === 'blank') { t.textContent = it.ko; }
   else if (it.kind === 'listen') {
     sb.className = 'sayb on lg';
-    if (G.textMode) t.textContent = it.ko; else { t.textContent = '잘 들어요'; ns.className = 'nosnd on'; }
-  } else if (it.kind === 'qa') { t.className = 'en'; t.textContent = it.q; sb.className = 'sayb on'; }
+    if (G.textMode || !D.snd) t.textContent = it.ko; else { t.textContent = '잘 들어요'; ns.className = 'nosnd on'; }
+  } else if (it.kind === 'qa') { t.className = 'en'; t.innerHTML = esc(it.q) + '<small>대답: ' + esc(it.ko) + '</small>'; sb.className = 'sayb on'; }
 }
 function speakPrompt(it) {
   if (it.kind === 'listen' || it.kind === 'spell') setTimeout(function () { say(it.say); }, 350);
@@ -229,10 +232,10 @@ function endRound(win) {
   save();
   try { window.CL && CL.round({ grade: g, unit: u, round: ri + 1, stars: win ? S.stars : 0, done: cleared(g, u), starSum: starSum(g, u), learned: learned(g, u), total: QG.total(g, u), redo: S.redoOk }); } catch (e) {}
   window.__res = window.__res || []; window.__res.push({ g: g, u: u, r: ri + 1, win: win, stars: S.stars, wrong: S.wrong, lost: S.lost, hearts: S.hearts, t: Math.round(S.t), learned: Object.keys(S.learned).length });
-  document.title = 'END ' + g + '-' + u + '-' + (ri + 1) + ' ' + (win ? 'WIN' : 'LOSE') + ' ' + S.stars;
+  if (G.auto) document.title = 'END ' + g + '-' + u + '-' + (ri + 1) + ' ' + (win ? 'WIN' : 'LOSE') + ' ' + S.stars;
   sfx(win ? 'win' : 'lose');
   var R = QG.rounds(g), hasNext = ri + 1 < R.length && win, md = medal(g, u);
-  var h = '<h2>' + (win ? (S.stars === 3 ? '완벽해요!' : '깼어요!') : '다시 도전!') + '</h2>';
+  var h = '<h2>' + (win ? (S.stars === 3 ? (S.wrong + S.lost ? '잘했어요!' : '완벽해요!') : '깼어요!') : '다시 도전!') + '</h2>';
   h += '<div class="stars">' + [0, 1, 2].map(function (i) { return '<span class="s' + (i < S.stars ? '' : ' off') + '" style="animation-delay:' + (0.15 + i * 0.2) + 's">★</span>'; }).join('') + '</div>';
   h += '<div class="ln">익힌 표현 🌟 <b>' + learned(g, u) + '</b>/' + QG.total(g, u) + (newL ? ' <span class="praise">+' + newL + '</span>' : '') + '</div>';
   if (S.redoOk) h += '<div class="praise">틀렸던 ' + S.redoOk + '개를 다시 맞혔어요!</div>';
@@ -259,7 +262,7 @@ var last = 0, hudT = 0;
 function frame(ts) {
   var dt = last ? (ts - last) / 1000 : 0.016; last = ts;
   if (G.screen === 'game' && G.eng) {
-    if (!G.paused) { try { G.eng.update(dt); } catch (e) { window.__err.push(String(e && e.stack || e)); document.title = 'ERR ' + e; G.paused = true; } }
+    if (!G.paused) { try { G.eng.update(dt); } catch (e) { window.__err.push(String(e && e.stack || e)); if (G.auto) document.title = 'ERR ' + e; G.paused = true; } }
     G.eng.draw(ctx, SC, DPR);
     hudT -= dt; if (hudT <= 0) { hudT = 0.2; $('#score').textContent = G.eng.S.score; }
   }
@@ -282,15 +285,24 @@ document.addEventListener('keydown', function (e) {
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', ' ', 'Enter', 'a', 'd'].indexOf(e.key) >= 0) { e.preventDefault(); G.eng.key(e.key, true); }
 });
 document.addEventListener('keyup', function (e) { if (G.eng) G.eng.key(e.key, false); });
+function letGo() { if (G.eng) G.eng.S.keys = {}; } // 누르고 있던 글쇠를 놓은 것으로
+window.addEventListener('blur', letGo);
 function pause(on) {
-  if (!G.eng || G.eng.S.over) return; G.paused = on; $('#pauseBox').classList.toggle('on', on); $('#pSound').textContent = D.snd ? '소리 끄기' : '소리 켜기';
+  if (!G.eng || G.eng.S.over) return; G.paused = on; letGo(); $('#pauseBox').classList.toggle('on', on); $('#pSound').textContent = D.snd ? '소리 끄기' : '소리 켜기';
 }
 document.addEventListener('visibilitychange', function () { if (document.hidden && G.screen === 'game' && G.eng && !G.auto) pause(true); });
 $('#bPause').onclick = function () { pause(true); };
-$('#pResume').onclick = function () { pause(false); };
-$('#pSound').onclick = function () { D.snd = D.snd ? 0 : 1; save(); $('#pSound').textContent = D.snd ? '소리 끄기' : '소리 켜기'; };
-$('#pQuit').onclick = function () { G.paused = false; $('#pauseBox').classList.remove('on'); var u = G.cur.u; G.eng = null; try { speechSynthesis.cancel(); } catch (e) {} openRounds(u); };
-$('#say').onclick = function () { var it = G.eng && G.eng.S.item; if (!it) return; ac(); say(it.kind === 'qa' ? it.q : it.say); };
+$('#pResume').onclick = function () { pause(false); if (G.eng && G.eng.S.item && G.eng.S.state !== 'clear') speakPrompt(G.eng.S.item); };
+$('#pSound').onclick = function () { D.snd = D.snd ? 0 : 1; save(); $('#pSound').textContent = D.snd ? '소리 끄기' : '소리 켜기'; if (G.eng) renderPrompt(); };
+$('#pQuit').onclick = leave;
+function leave() { G.paused = false; $('#pauseBox').classList.remove('on'); $('#result').classList.remove('on'); var u = G.cur.u; G.eng = null; try { speechSynthesis.cancel(); } catch (e) {} openRounds(u); }
+/* 태블릿 '뒤로': 판에서는 멈춤, 그 밖에는 한 단계 앞 화면 */
+function goBack() {
+  if (G.screen === 'game') { if (G.eng && !G.eng.S.over && !G.paused) pause(true); else leave(); return true; }
+  if (G.screen === 'rounds') { renderTitle(); show('title'); return true; }
+  return false;
+}
+$('#say').onclick = function () { var it = G.eng && G.eng.S.item; if (!it) return; ac(); say(it.kind === 'qa' ? it.q : it.say, true); };
 $('#noSnd').onclick = function () { G.textMode = true; renderPrompt(); };
 $('#bSound').onclick = function () { D.snd = D.snd ? 0 : 1; save(); renderTitle(); if (D.snd) sfx('cap'); };
 document.querySelectorAll('.gb[data-g]').forEach(function (b) { b.onclick = function () { setGrade(+b.dataset.g); renderTitle(); }; });
@@ -303,7 +315,7 @@ $('#rBack').onclick = function () { renderTitle(); show('title'); };
 (function init() {
   var g = +qs.get('g'); if (g === 4 || g === 6) D.g = g;
   renderTitle(); show('title');
-  try { CL.mount($('#clHost')); CL.ready(function (i) { if (i.grade && !qs.get('g')) { D.g = i.grade; save(); if (G.screen === 'title') renderTitle(); } }); } catch (e) {}
+  try { CL.mount($('#clHost')); CL.ready(function (i) { if (i.grade && !qs.get('g')) { D.g = i.grade; save(); if (G.screen === 'title') renderTitle(); } }); CL.back(goBack); } catch (e) {}
   var u = +qs.get('u');
   if (u >= 1 && u <= 12) {
     openRounds(u);

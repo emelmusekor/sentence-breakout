@@ -27,7 +27,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 #unitGrid{width:100%;max-width:1100px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .uc{position:relative;text-align:left;padding:10px 12px;border-radius:16px;background:var(--card);border:2px solid rgba(255,255,255,.12);min-height:84px;display:flex;flex-direction:column;gap:2px}
 .uc:hover{border-color:var(--a)}
-.uc .n{font-size:13px;opacity:.8}.uc .t{font-size:17px;font-weight:800;line-height:1.15;font-family:"Trebuchet MS","Segoe UI",sans-serif}.uc .k{font-size:13px;opacity:.85}
+.uc .n{font-size:13px;opacity:.95}.uc .t{font-size:17px;font-weight:800;line-height:1.15;font-family:"Trebuchet MS","Segoe UI",sans-serif}.uc .k{font-size:13px;opacity:.85}
 .uc .md{position:absolute;right:10px;top:8px;font-size:22px}
 .uc .st{font-size:13px;color:var(--a);font-weight:700}
 .uc.last{border-color:var(--a)}
@@ -36,7 +36,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .sk i{width:56px;height:12px;border-radius:7px;display:block}
 .sk.on{border-color:#fff}.sk.lock{opacity:.45}
 .foot{margin-top:auto;width:100%;max-width:1100px;display:flex;gap:16px;justify-content:flex-end;align-items:center;font-size:14px;padding:8px 0}
-.foot a{color:rgba(255,255,255,.8)}
+.foot a{color:#fff;font-size:15px;display:inline-flex;align-items:center;min-height:40px;padding:0 4px}
 .foot #clHost{margin-right:auto}
 /* 판 고르기 */
 #rGrid{width:100%;max-width:1000px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
@@ -54,12 +54,13 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 #hearts .h.pop{animation:hpop .5s}
 @keyframes hpop{40%{transform:scale(1.6)}}
 #prompt{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;min-width:0;font-size:24px;font-weight:800}
-#pText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pText{min-width:0;line-height:1.2;text-align:center;word-break:keep-all;text-wrap:balance}
+#pText small{display:block;font:700 17px/1.25 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;opacity:.92}
 #pText.en{font-family:"Trebuchet MS","Segoe UI",sans-serif;font-size:26px}
 #pEmo{font-size:32px}
 .sayb{width:46px;height:46px;border-radius:50%;background:var(--a);color:var(--ink);display:none;align-items:center;justify-content:center;flex:none}
 .sayb.on{display:flex}.sayb.lg{width:54px;height:54px;animation:pulse 1.2s infinite}
-.nosnd{display:none;font-size:13px;padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.15);flex:none}
+.nosnd{display:none;font-size:15px;padding:8px 12px;min-height:44px;border-radius:10px;background:rgba(255,255,255,.15);flex:none}
 .nosnd.on{display:block}
 #meta{display:flex;align-items:center;gap:10px;font-size:18px}
 #dots{display:flex;gap:4px}#dots i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.25)}#dots i.d{background:var(--a)}#dots i.c{background:#fff;box-shadow:0 0 0 2px var(--a)}
