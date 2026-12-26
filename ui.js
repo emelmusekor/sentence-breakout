@@ -280,6 +280,8 @@ if (G.auto) setInterval(function () { if (document.hidden && G.eng && !G.paused)
 /* ---------------- 입력 ---------------- */
 var stage = $('#stage');
 function toX(e) { var r = stage.getBoundingClientRect(); return (e.clientX - r.left) / SC; }
+// 휙 끌고 바로 다른 단추를 눌러도 그 누름이 사라지지 않게
+stage.addEventListener('touchstart', function (e) { if (!e.target.closest('button')) e.preventDefault(); }, { passive: false });
 stage.addEventListener('pointermove', function (e) { if (G.eng && !G.paused && !G.auto) G.eng.pointTo(toX(e)); });
 stage.addEventListener('pointerdown', function (e) { if (!G.eng || G.paused || G.auto) return; ac(); G.eng.pointTo(toX(e)); try { stage.setPointerCapture(e.pointerId); } catch (x) {} });
 stage.addEventListener('pointerup', function (e) { if (!G.eng || G.paused || G.auto) return; G.eng.launch(); });
