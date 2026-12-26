@@ -68,7 +68,9 @@ function say(t, ask) {
 function noVoice() { if (G.noVoice && G.textMode) return; G.noVoice = true; G.textMode = true; if (G.eng) renderPrompt(); }
 
 /* ---------------- 화면 ---------------- */
-function show(id) { G.screen = id; document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('show', s.id === id); }); if (id === 'game') layout(); }
+function show(id) { G.screen = id; document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('show', s.id === id); }); if (id === 'game') layout(); if (id === 'title') seeUnit(D.u); }
+/* 목록이 길어 넘겨 볼 때, 고른 단원이 보이게 */
+function seeUnit(u) { var g = $('#unitGrid'), b = g.querySelector('[data-u="' + u + '"]'); if (!b || g.scrollHeight <= g.clientHeight + 4) return; g.scrollTop += b.getBoundingClientRect().top - g.getBoundingClientRect().top - (g.clientHeight - b.offsetHeight) / 2; }
 function setGrade(g) { D.g = g; document.body.className = 'g' + g; save(); }
 function sk(g, u) { return g + '-' + u; }
 function stars(g, u) { return D.st[sk(g, u)] || []; }
@@ -241,10 +243,13 @@ function endRound(win) {
   if (S.redoOk) h += '<div class="praise">틀렸던 ' + S.redoOk + '개를 다시 맞혔어요!</div>';
   if (S.best >= 3) h += '<div class="ko">최고 연속 ' + S.best + ' · 점수 ' + S.score + '</div>'; else h += '<div class="ko">점수 ' + S.score + '</div>';
   if (md && md !== before) h += '<div class="medal">' + md + ' 단원 메달!</div>';
-  if (!win) h += '<div class="ko">' + ((D.fails[fk] || 0) >= 2 ? '다음 판은 하트 하나를 더 받아요' : '공을 패들 끝으로 받으면 옆으로 날아가요') + '</div>';
+  if (!win) h += '<div class="ko">' + ((D.fails[fk] || 0) >= 2 ? '다음 판은 하트 하나를 더 받아요' : S.wrong > 8 ? '틀린 낱말을 맞히면 벽이 쿵 내려와요' : '공을 패들 끝으로 받으면 옆으로 날아가요') + '</div>';
+  var rv = S.again.slice(0, 3);
+  if (rv.length) h += '<div class="rev"><b>다시 볼 말</b>' + rv.map(function (w, i) { return '<button data-w="' + i + '"><span>' + esc(w.en) + '</span><small>' + esc(w.ko) + '</small></button>'; }).join('') + '</div>';
   h += '<div class="row">' + (hasNext ? '<button class="big" id="resNext">다음 판</button>' : '') + '<button class="' + (hasNext ? 'pill' : 'big') + '" id="resAgain">' + (win ? '다시 하기' : '다시 도전') + '</button><button class="pill" id="resList">판 고르기</button></div>';
   $('#resCard').innerHTML = h;
   setTimeout(function () { $('#result').classList.add('on'); }, G.auto ? 0 : 500);
+  document.querySelectorAll('#resCard .rev button').forEach(function (b) { b.onclick = function () { ac(); say(rv[+b.dataset.w].en, true); }; });
   $('#resAgain').onclick = function () { play(g, u, ri); };
   $('#resList').onclick = function () { G.eng = null; openRounds(u); };
   if (hasNext) $('#resNext').onclick = function () { play(g, u, ri + 1); };
