@@ -1,5 +1,5 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden}
+html,body{word-break:keep-all;overflow-wrap:break-word;margin:0;height:100%;overflow:hidden}
 body{font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#fff;background:#241a4f;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 body.g4{--a:#ffcf5c;--b:#f08a24;--bg1:#2a3f8f;--bg2:#6a5acd;--bg3:#ff9e7a;--ink:#3a1f00;--card:rgba(255,255,255,.13)}
 body.g6{--a:#5ad1ff;--b:#2a6bd6;--bg1:#0b1033;--bg2:#1d1f5e;--bg3:#3a1d5e;--ink:#06204a;--card:rgba(140,190,255,.12)}
